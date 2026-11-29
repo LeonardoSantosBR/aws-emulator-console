@@ -1,9 +1,19 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import AppLayout from "@cloudscape-design/components/app-layout";
 import TopNavigation from "@cloudscape-design/components/top-navigation";
-import SideNavigation, { type SideNavigationProps } from "@cloudscape-design/components/side-navigation";
-import BreadcrumbGroup, { type BreadcrumbGroupProps } from "@cloudscape-design/components/breadcrumb-group";
+import SideNavigation, {
+  type SideNavigationProps,
+} from "@cloudscape-design/components/side-navigation";
+import BreadcrumbGroup, {
+  type BreadcrumbGroupProps,
+} from "@cloudscape-design/components/breadcrumb-group";
 import Flashbar from "@cloudscape-design/components/flashbar";
 import Badge from "@cloudscape-design/components/badge";
 import { api } from "./api";
@@ -38,10 +48,15 @@ const CrumbCtx = createContext<(c: Crumb[]) => void>(() => {});
 export function useCrumbs(items: Crumb[]) {
   const set = useContext(CrumbCtx);
   const key = JSON.stringify(items);
-  useEffect(() => { set(items); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    set(items);
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-function sideNavFor(path: string): { header: SideNavigationProps.Header; items: SideNavigationProps.Item[] } {
+function sideNavFor(path: string): {
+  header: SideNavigationProps.Header;
+  items: SideNavigationProps.Item[];
+} {
   if (path.startsWith("/s3")) return S3_NAV;
   if (path.startsWith("/dynamodb")) return DDB_NAV;
   if (path.startsWith("/ec2")) return EC2_NAV;
@@ -73,12 +88,14 @@ function sideNavFor(path: string): { header: SideNavigationProps.Header; items: 
   };
 }
 function groupedServices(): SideNavigationProps.Item[] {
-  const groups = [...new Set(SERVICES.map(s => s.group))];
-  return groups.map(g => ({
+  const groups = [...new Set(SERVICES.map((s) => s.group))];
+  return groups.map((g) => ({
     type: "section",
     text: g,
-    items: SERVICES.filter(s => s.group === g).map(s => ({
-      type: "link", text: s.name, href: s.href,
+    items: SERVICES.filter((s) => s.group === g).map((s) => ({
+      type: "link",
+      text: s.name,
+      href: s.href,
       info: s.legacy ? <Badge color="grey">basic</Badge> : undefined,
     })),
   }));
@@ -88,15 +105,25 @@ function Shell() {
   const loc = useLocation();
   const { items: flashes } = useFlash();
   const [crumbs, setCrumbs] = useState<Crumb[]>([]);
-  const [health, setHealth] = useState<{ up: boolean; endpoint?: string } | null>(null);
+  const [health, setHealth] = useState<{
+    up: boolean;
+    endpoint?: string;
+  } | null>(null);
   const [navOpen, setNavOpen] = useState(true);
 
   useEffect(() => {
     let alive = true;
-    const tick = () => api.health().then(h => alive && setHealth(h)).catch(() => alive && setHealth({ up: false }));
+    const tick = () =>
+      api
+        .health()
+        .then((h) => alive && setHealth(h))
+        .catch(() => alive && setHealth({ up: false }));
     tick();
     const t = setInterval(tick, 5000);
-    return () => { alive = false; clearInterval(t); };
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
   }, []);
 
   const nav = sideNavFor(loc.pathname);
@@ -106,35 +133,61 @@ function Shell() {
     <CrumbCtx.Provider value={setCrumbs}>
       <div id="top-nav" style={{ position: "sticky", top: 0, zIndex: 1002 }}>
         <TopNavigation
-          identity={{ href: "#/", title: "Emulator Console" }}
+          identity={{ href: "#/", title: "AWS" }}
           utilities={[
             {
               type: "menu-dropdown",
               text: "Services",
               iconName: "grid-view",
-              items: [...new Set(SERVICES.map(s => s.group))].map(g => ({
-                id: g, text: g,
-                items: SERVICES.filter(s => s.group === g).map(s => ({ id: s.id, text: s.name, href: s.href })),
+              items: [...new Set(SERVICES.map((s) => s.group))].map((g) => ({
+                id: g,
+                text: g,
+                items: SERVICES.filter((s) => s.group === g).map((s) => ({
+                  id: s.id,
+                  text: s.name,
+                  href: s.href,
+                })),
               })),
               onItemFollow: () => {},
             },
             {
               type: "button",
-              text: health == null ? "Checking emulator…" : health.up ? "Emulator running" : "Emulator not running",
+              text:
+                health == null
+                  ? "Checking emulator…"
+                  : health.up
+                  ? "Emulator running"
+                  : "Emulator not running",
               iconName: health?.up ? "status-positive" : "status-negative",
               title: health?.endpoint,
             },
-            { type: "button", text: "us-east-1 · 000000000000", iconName: "user-profile" },
+            {
+              type: "button",
+              text: "us-east-1 · 000000000000",
+              iconName: "user-profile",
+            },
           ]}
         />
       </div>
       <AppLayout
         headerSelector="#top-nav"
         navigationOpen={navOpen}
-        onNavigationChange={e => setNavOpen(e.detail.open)}
-        navigation={<SideNavigation header={nav.header} items={nav.items} activeHref={activeHref} />}
-        breadcrumbs={crumbs.length ? <BreadcrumbGroup items={crumbs} ariaLabel="Breadcrumbs" /> : undefined}
-        notifications={<Flashbar items={flashes} stackItems={flashes.length > 2} />}
+        onNavigationChange={(e) => setNavOpen(e.detail.open)}
+        navigation={
+          <SideNavigation
+            header={nav.header}
+            items={nav.items}
+            activeHref={activeHref}
+          />
+        }
+        breadcrumbs={
+          crumbs.length ? (
+            <BreadcrumbGroup items={crumbs} ariaLabel="Breadcrumbs" />
+          ) : undefined
+        }
+        notifications={
+          <Flashbar items={flashes} stackItems={flashes.length > 2} />
+        }
         toolsHide
         contentType="default"
         content={
@@ -159,7 +212,10 @@ function Shell() {
             <Route path="/iam/*" element={<IamRoutes />} />
             <Route path="/secrets/*" element={<SecretsRoutes />} />
             <Route path="/ssm/*" element={<SsmRoutes />} />
-            <Route path="/cloudformation/*" element={<CloudFormationRoutes />} />
+            <Route
+              path="/cloudformation/*"
+              element={<CloudFormationRoutes />}
+            />
             <Route path="/logs/*" element={<LogsRoutes />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
